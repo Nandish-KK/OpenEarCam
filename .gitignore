@@ -1,0 +1,10 @@
+#Ignore Video clips
+video_clips/
+
+# Ignore environment variables / secrets
+.env
+.env.local
+
+# Ignore build directories
+dist/
+build/
