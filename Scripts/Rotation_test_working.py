@@ -1,7 +1,7 @@
 import socket, struct, time, math
 import numpy as np, cv2
 
-CAM  = "192.168.0.107"
+CAM  = "192.168.0.10"
 SIGN = 1        # set to -1 if the picture rotates the wrong way
 disc  = bytes.fromhex("99991710d404" + "00"*18)
 start = bytes.fromhex("999901" + "00"*21)

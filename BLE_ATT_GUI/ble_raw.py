@@ -3,8 +3,7 @@
 raw ATT client over an L2CAP socket. It tolerates devices that answer an MTU
 response with an Error Response (which makes BlueZ abort service discovery).
 
-Scanning still uses bleak. Put this file next to the GUI file and run:
-    python ble_raw.py
+Scanning still uses bleak. 
 """
 import asyncio
 import ctypes
@@ -17,7 +16,7 @@ import sys
 import threading
 import uuid as uuidlib
 
-GUI_MODULE = "ble_connect"  # change to "nrf_connect" if you renamed the GUI file
+GUI_MODULE = "ble_connect"  
 gui = importlib.import_module(GUI_MODULE)
 
 PROPS = {0x02: "read", 0x04: "write-without-response", 0x08: "write",

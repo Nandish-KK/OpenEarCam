@@ -1,0 +1,1 @@
+bypass the license check in the firmware code permanently so it never checks 0x07D000 / 0x0FD000 at all, patching 0x18004e04 in earcam2.bin to movi r0, 1 (01 30) makes 0x18004d90 return 1 unconditionally on any chip!

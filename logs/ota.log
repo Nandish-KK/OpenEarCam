@@ -1,0 +1,332 @@
+[0]40 00 97 00 a8 43 12 a0
+16:28:38:488 -> [0]28 e0 00 00 00 00 00 00
+16:28:38:488 -> [0]00 00 00 00 00 00 00 00
+16:28:38:488 -> [0]08 17 68 09 b6 87 56 47
+16:28:38:489 -> [0]86 a5 89 77 64 67 00 00
+16:28:38:489 -> [0]80 00 b2 02 a0 1d 00 00
+16:28:38:489 -> [0]00 1d 00 00 07 02 00 00
+16:28:38:490 -> [0]00 00 00 00 07 10 05 00
+16:28:38:490 -> [0]00 00 00 40 00 00 00 00
+16:28:38:490 -> [0]00 00 00 00 00 00 00 ee
+16:28:38:491 -> [0]fa d1 c1 18 8c 21 00 02
+16:28:38:491 -> [0]10 00 02 00 dc 0d 06 07
+16:28:38:491 -> [0]02 04 03 03 0f e0 06 08
+16:28:38:492 -> [0]08 00 0c 06 08 1f 00 17
+16:28:38:492 -> [0]00 02 b0 00 00 00 00 08
+16:28:38:492 -> [0]00 00 00 00 00 f1 03 00
+16:28:38:493 -> [0]f0 3c 0f
+16:28:38:493 -> [0]validity: 1676400d
+16:28:38:493 -> [0][OTA_MSG] OTA_NUM:1  ota_version:31061       run_addr:80000
+16:28:38:494 -> [0]PMUCON7=00000008
+16:28:38:494 -> 
+16:28:38:494 -> ** hgSDK-v2.5.1.7-31060, app-0, build time:Dec  2 2024 10:00:49 **
+16:28:38:495 -> **   libcore v2.5.1.7-31060, build time:Oct 21 2024 15:58:12
+16:28:38:495 -> **   libnetutils v2.5.1.7-31060, build time:Oct 21 2024 15:58:27
+16:28:38:496 -> **   libcommon v2.5.1.7-31060, build time:Oct 21 2024 15:58:17
+16:28:38:497 -> **   libosal v2.5.1.7-31060, build time:Oct 21 2024 15:58:12
+16:28:38:497 -> **   libatcmd v2.5.1.7-31060, build time:Oct 21 2024 15:58:18
+16:28:38:498 -> **   liblmac v2.5.1.7-31060, build time:Oct 21 2024 15:58:42
+16:28:38:499 -> **   libwifi v2.5.1.7-31060, build time:Oct 21 2024 15:58:52
+16:28:38:499 -> ------------------------------------------------------------------
+16:28:38:500 -> [0] ------- system restart fault -----------
+16:28:38:501 -> [0][soft_reset]
+16:28:38:501 -> [0] ------- lvd fault -----------
+16:28:38:501 -> [0] ---------------------------------------
+16:28:38:502 -> [1]freemem:160592
+16:28:38:502 -> [1]custom_mem_init:2000da7c
+16:28:38:503 -> [1]custom mem sram:73728
+16:28:38:503 -> [2]skbpool init, total:43576 (0x200391c8~0x20043c00), max per:80%
+16:28:38:505 -> [3]syscfg: invalid magic_num=0, addr=fe000
+16:28:38:505 -> [3]sys_read OK!
+16:28:38:505 -> [3]old cfg_ver:259
+16:28:38:505 -> 
+16:28:38:505 -> =============================================
+16:28:38:506 -> ========== WELCOME TO MOLINK BOARD ==========
+16:28:38:506 -> =======   BOARD:899001 VERSION:241202   =======
+16:28:38:507 -> =============================================
+16:28:38:508 -> MAC:    08:17:68:87:b6:24
+16:28:38:508 -> SSID:   Test_router_2_4G
+16:28:38:508 -> KEY:    test@1234
+16:28:38:508 -> CH:     8
+16:28:38:508 -> 
+16:28:39:141 -> [1589]:Lock power now...
+16:28:39:142 -> JPG start
+16:28:39:142 -> [641]csi_test start,iic init
+16:28:39:143 -> [641]iic init finish,sensor reset & set sensor clk into 6M
+16:28:39:143 -> hgdvp_set_baudrate:clock:480000000
+16:28:39:162 -> [662]set sensor finish ,Auto Check sensor id
+16:28:39:163 -> [662]ID: 0xff, 0x9b, 0x42, 0x43, 0x00
+16:28:39:164 -> [663]ID: 0xff, 0xa0, 0x42, 0x43, 0x00
+16:28:39:165 -> [664]ID: 0xff, 0xbb, 0x66, 0x67, 0xf0
+16:28:39:166 -> [665]ID: 0xff, 0x10, 0x42, 0x43, 0xf1
+16:28:39:167 -> [665]ID: 0xff, 0x9d, 0x42, 0x43, 0xf0
+16:28:39:167 -> [666]preset table num:2
+16:28:39:168 -> [667]ID: 0xff, 0xc0, 0x62, 0x63, 0x00
+16:28:39:169 -> [668]ID: 0x20, 0x3a, 0xdc, 0xdd, 0xfc
+16:28:39:169 -> [668]ID: 0xa6, 0x03, 0xdc, 0xdd, 0xfd
+16:28:39:170 -> [669]ID: 0xff, 0x96, 0x60, 0x61, 0x04
+16:28:39:171 -> [670]ID: 0x20, 0x20, 0xdc, 0xdd, 0xfc
+16:28:39:171 -> [670]id =20 num:9 
+16:28:39:172 -> [671]Auto Check sensor id finish
+16:28:39:172 -> [671]mclk:24000000MHz
+16:28:39:172 -> hgdvp_set_baudrate:clock:480000000
+16:28:39:173 -> [672]init:180537a0 u8Addrbytnum:1,u8Databytnum:1
+16:28:39:173 -> [672]SENSER....init
+16:28:39:220 -> [719]init table num:364
+16:28:39:221 -> [720]SENSR ident ok:640*480
+16:28:39:221 -> [720]csi init start  --
+16:28:39:221 -> [720]csi set size ====>640*480
+16:28:39:222 -> [721]csi dvp_size_set
+16:28:39:222 -> [721]csi IRQ init
+16:28:39:222 -> [721]dvpirq_register:1 18019fc8  18019fc8
+16:28:39:223 -> [722]dvpirq_register:0 18019fb4  18019fb4
+16:28:39:223 -> [722]vppirq_register:0 18019e1c  18019e1c
+16:28:39:224 -> [723]vppirq_register:1 18019e20  18019e20
+16:28:39:224 -> [723]vppirq_register:2 18019e18  18019e18
+16:28:39:225 -> [724]vppirq_register:3 18019f84  18019f84
+16:28:39:225 -> [724]vppirq_register:4 18019f98  18019f98
+16:28:39:226 -> [725]vppirq_register:5 18019e08  18019e08
+16:28:39:226 -> [725]vppirq_register:6 18019df8  18019df8
+16:28:39:227 -> [726]vppirq_register:7 18019de8  18019de8
+16:28:39:227 -> [726]csi IRQ init finish,start get data
+16:28:39:228 -> [727]ADKEY baud:239
+16:28:39:228 -> [727]*** open ADC success!
+16:28:39:228 -> [727]*** add success: ADC channel cnt = 1, name:1
+16:28:39:229 -> [728]*** add success: ADC channel cnt = 2, name:257
+16:28:39:229 -> [ 205]:IMU i2c init:20000484
+16:28:39:230 -> [ 216]:IMU init now, check id start...
+16:28:39:230 -> IMU ID: ff, 13, 4e, 4f,1
+16:28:39:231 -> IMU ID: 11, 11, 32, 33,f
+16:28:39:231 -> [ 134]:IMU ID = 11 idx:1 
+16:28:39:231 -> 
+16:28:39:233 -> [ 269]:USB IN
+16:28:39:233 -> [ 450]:key PWR init now...
+16:28:39:233 -> [2250]:Start key thre.
+16:28:39:330 -> [ 227]:init table num:18
+16:28:39:331 -> 
+16:28:39:332 -> [ 249]:init pre table num:5
+16:28:39:332 -> 
+16:28:39:332 -> [831]lmac rx info size:36
+16:28:39:333 -> [832]GAP0 : 20034dc8
+16:28:39:333 -> [832]GAP1 : 200391c0
+16:28:39:333 -> [832]lmac rx buff:20034dd0, size:17392, hw rx buff size:11368, ampdu:7, max subfrm:3
+16:28:39:334 -> [833]lmac priv: 20028f14
+16:28:39:335 -> [833]lmac tx  : 20029340
+16:28:39:335 -> [834]lmac rx  : 2002a50c
+16:28:39:335 -> [834]lmac ble rx: 00000000
+16:28:39:336 -> [834]pack:8, bios_id:2
+16:28:39:336 -> [835]use AMPM DPD!
+16:28:39:336 -> [835]verf:0x7, ibpt:0x4, ibct:0x6, iref:0x6
+16:28:39:337 -> [836]verfvco_trim:0x8, verfcp_trim:0x6, verfdiv_trim:0x5
+16:28:39:337 -> [836]verfdsm_trim:0x4, verfvcc25_trim:0x1
+16:28:39:338 -> [837]da cap:7, da gain:1
+16:28:39:340 -> [839]txdcoc from:1, i:7, q:2
+16:28:39:342 -> [840]tx imb from:1, pm:81, gm:7
+16:28:39:342 -> [8rx dcoc from:1
+16:28:39:342 -> [840]g:0, ana:64, i:-1, q:1
+16:28:39:342 -> [841]g:1, ana:0, i:-6, q:0
+16:28:39:342 -> [841]g:2, ana:0, i:-6, q:0
+16:28:39:343 -> [841]g:3, ana:0, i:-16, q:-6
+16:28:39:343 -> [842]g:4, ana:0, i:-16, q:-6
+16:28:39:343 -> [842]g:5, ana:0, i:-17, q:-6
+16:28:39:344 -> [842]g:6, ana:0, i:-16, q:-6
+16:28:39:344 -> [843]g:7, ana:0, i:-18, q:-6
+16:28:39:344 -> [843]rx imb from:1
+16:28:39:345 -> [843]g:0, 8166, 4073
+16:28:39:345 -> [843]g:1, 8168, 4066
+16:28:39:345 -> [844]g:2, 8168, 4067
+16:28:39:345 -> [844]g:3, 8160, 4062
+16:28:39:346 -> [844]g:4, 8172, 4064
+16:28:39:346 -> [844]g:5, 8166, 4063
+16:28:39:346 -> [845]g:6, 8168, 4063
+16:28:39:346 -> [845]g:7, 8160, 4060
+16:28:39:347 -> [845]time offset:0, 23
+16:28:39:347 -> [846]lmac test: 2002acb8
+16:28:39:347 -> [846]set_bss_bw: 20M
+16:28:39:348 -> [846]lmac_bgn_lo_freq_set: 2432
+16:28:39:349 -> [848]set rts_threshold =2304
+16:28:39:349 -> [848]lmac set mac0 addr:08:17:68:87:b6:24
+16:28:39:350 -> [848]*** ADC module info: ADC channel repeat!!!
+16:28:39:350 -> [849]*** add success: ADC channel cnt = 3, name:258
+16:28:39:351 -> [850]*** add success: ADC channel cnt = 4, name:262
+16:28:39:352 -> [850]*** delete success: ADC channel cnt = 3
+16:28:39:354 -> [853]lmac_bgn_lo_freq_set: 2412
+16:28:39:356 -> [855]lmac_bgn_lo_freq_set: 2412
+16:28:39:357 -> [856]set rts_threshold =1600
+16:28:39:358 -> Tx gain table:97, 97, 97, 92, 88, 83, 78, 74, 97, 97, 92, 88, 83, 78, 74, 74, 97, 97, 97, 97, 
+16:28:39:359 -> [857]lmac_bgn_lo_freq_set: 2412
+16:28:39:360 -> [859]set ac= 0 aifs= 2 cw_min= 15 cwmax= 1023 txop= 79
+16:28:39:361 -> [859]set ac= 1 aifs= 6 cw_min= 15 cwmax= 1023 txop= 79
+16:28:39:361 -> [860]set ac= 2 aifs= 1 cw_min= 7 cwmax= 15 txop= 128
+16:28:39:362 -> [861]set ac= 3 aifs= 1 cw_min= 3 cwmax= 7 txop= 65
+16:28:39:363 -> [861]set ac= 0 aifs= 2 cw_min= 15 cwmax= 1023 txop= 79
+16:28:39:363 -> [862]set ac= 1 aifs= 6 cw_min= 15 cwmax= 1023 txop= 79
+16:28:39:364 -> [862]set ac= 2 aifs= 1 cw_min= 7 cwmax= 15 txop= 128
+16:28:39:365 -> [863]set ac= 3 aifs= 1 cw_min= 3 cwmax= 7 txop= 65
+16:28:39:365 -> [ 128]:====> NOT FACTORY MODE, RETURN...
+16:28:39:366 -> [864]lmac set mac0 addr:08:17:68:87:b6:24
+16:28:39:366 -> [865]lmac_bgn_lo_freq_set: 2447
+16:28:39:368 -> [1159]:error sta ssid or mode !!
+16:28:39:368 -> [ 219]:read sta info error.
+16:28:39:368 -> []lmac set mac0 addr:08:17:68:87:b6:24
+16:28:39:368 -> [867]lmac_bgn_lo_freq_set: 2447
+16:28:39:370 -> [869]ieee80211_ap_ioctl:164::set channel 8
+16:28:39:371 -> [869]set ac= 0 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
+16:28:39:372 -> [870]set ac= 1 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
+16:28:39:372 -> [871]set ac= 2 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
+16:28:39:373 -> [871]set ac= 3 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
+16:28:39:374 -> [873]hgkey: cipher= 0xfac04 flags= 0x80 keyidx= 1 keylen= 16 key= 0x2002bfc2, addr=08:17:68:87:b6:24
+16:28:39:376 -> RSN: added PMKID: 37 67 7f 1c f2 a7 c0 7d 53 89 92 b8 61 85 fb e6 
+16:28:39:376 -> [875]lmac_bgn_set_key: cmd:0, MAC:08:17:68:87:b6:24
+16:28:39:377 -> [875]    CCMP
+16:28:39:377 -> [876]    GTK
+16:28:39:377 -> [876]    key:1
+16:28:39:378 -> 37, 67, 7f, 1c, f2, a7, c0, 7d, 53, 89, 92, b8, 61, 85, fb, e6, 
+16:28:39:378 -> [877]vif2 state WPA_DISCONNECTED -> WPA_COMPLETED
+16:28:39:380 -> [878]add w0 interface!
+16:28:39:380 -> eloop_init:287::start
+16:28:39:381 -> user_eloop_run:309::run
+16:28:39:384 -> [ 539]:dhcpd start ------------
+16:28:39:386 -> [885]dns sock :2
+16:28:39:386 -> [885]ota num:1  version:31061
+16:28:39:387 -> [885]ip:a00a8c0  freemem:25184
+16:28:39:387 -> [ 719]:create cmd socket success:4  9
+16:28:39:388 -> [887]jpeg_stream_init:780
+16:28:39:388 -> [887]opcode_func:337
+16:28:39:389 -> [888]mj1 open
+16:28:39:389 -> [888]src:2002F244
+16:28:39:389 -> [888]src open_ref:1
+16:28:39:389 -> [ 500]:Stream rtp-jpeg opened...
+16:28:40:381 -> 
+16:28:40:381 -> Array:[0,0,0,]
+16:28:40:381 -> 
+16:28:40:386 -> [1886]freemem:22428, custom mem:16284
+16:28:40:387 -> [ 676]: strlen(sys_cfgs.ssid) 16
+16:28:40:387 -> [1886]ble_ll: set adv data, len=28
+16:28:40:388 -> [1887]ble_ll: set scan_resp data, len=29
+16:28:40:388 -> [1887]ble_ll: set adv en:1
+16:28:40:389 -> [1888]ble_ll: set coexist en:1, decrease duty cycle:0
+16:28:41:387 -> [2886]freemem:22428, custom mem:16284
+16:28:42:388 -> [3886]freemem:22428, custom mem:16284
+16:28:42:680 -> [1273]:State:101, Vol:4098(100%), Cur:4165
+16:28:43:387 -> [4886]freemem:22428, custom mem:16284
+16:28:44:354 -> --------------------
+16:28:44:355 -> local:08:17:68:87:b6:24
+16:28:44:355 ->     bios:2, pack:8   pwr idx: 0
+16:28:44:355 ->     chip-temperature: 40
+16:28:44:355 ->     freq:2447, bg_rssi:-92
+16:28:44:356 ->     cca: -70, -60, -62
+16:28:44:357 ->     tx: txq:0, ps:0, tx_stat_q:0,
+16:28:44:357 ->         tx dma:6, total tx:0, retry:0, tx lost:0, tx err:0
+16:28:44:358 ->     rx: frms:5, data:0
+16:28:44:358 ->     throughput: tx: 0 bps, rx: 0 bps
+16:28:44:358 ->     max gain:7
+16:28:44:359 -> --------------------
+16:28:44:387 -> [5886]freemem:22428, custom mem:16284
+16:28:45:387 -> [6886]ip:a00a8c0  freemem:22428
+16:28:45:387 -> [6886]freemem:22428, custom mem:16284
+16:28:46:387 -> [7886]freemem:22428, custom mem:16284
+16:28:46:759 -> [8258]lmac_bgn_add_sta: if:1, aid1, addr:8c:e9:ee:de:4a:7c[8258]rc_init: type= 1 mcs_mask= 0xffff0
+16:28:46:761 -> 
+16:28:46:761 -> [8259]WPA: start authentication
+16:28:46:761 -> [8259]hgkey: cipher= 0x0 flags= 0x8 keyidx= 0 keylen= 0 key= 0x2002bf7e, addr=8c:e9:ee:de:4a:7c
+16:28:46:762 -> [8260]lmac_bgn_set_key: cmd:1, MAC:8c:e9:ee:de:4a:7c
+16:28:46:763 -> [8261]    PTK
+16:28:46:764 -> [8262]hgkey: cipher= 0xfac04 flags= 0x80 keyidx= 1 keylen= 16 key= 0x2002bf7a, addr=08:17:68:87:b6:24
+16:28:46:765 -> RSN: added PMKID: f5 f4 8b c8 d7 93 44 e6 d8 66 24 da b2 7d 93 b3 
+16:28:46:766 -> [8264]lmac_bgn_set_key: cmd:0, MAC:08:17:68:87:b6:24
+16:28:46:766 -> [8264]    CCMP
+16:28:46:767 -> [8265]    GTK
+16:28:46:767 -> [8265]    key:1
+16:28:46:767 -> f5, f4, 8b, c8, d7, 93, 44, e6, d8, 66, 24, da, b2, 7d, 93, b3, 
+16:28:46:768 -> [8266]WPA: sending 1/4 msg of 4-Way Handshake
+16:28:46:780 -> [8279]WPA: received EAPOL-Key frame (2/4 Pairwise)
+16:28:46:782 -> [8281]WPA: sending 3/4 msg of 4-Way Handshake
+16:28:46:788 -> [8287]WPA: received EAPOL-Key frame (4/4 Pairwise)
+16:28:46:790 -> [8288]hgkey: cipher= 0xfac04 flags= 0x8 keyidx= 0 keylen= 16 key= 0x2002bde6, addr=8c:e9:ee:de:4a:7c
+16:28:46:791 -> RSN: added PMKID: ce 17 59 b9 cb 69 6b 5b e0 aa ba ae 40 f0 e3 19 
+16:28:46:792 -> [8290]lmac_bgn_set_key: cmd:0, MAC:8c:e9:ee:de:4a:7c
+16:28:46:792 -> [8290]    CCMP
+16:28:46:792 -> [8291]    PTK
+16:28:46:793 -> [8291]    key:0
+16:28:46:793 -> ce, 17, 59, b9, cb, 69, 6b, 5b, e0, aa, ba, ae, 40, f0, e3, 19, 
+16:28:46:794 -> [8292]inteface2: sta 8c:e9:ee:de:4a:7c connected
+16:28:46:794 -> [8292]WPA: pairwise key handshake completed (RSN)
+16:28:46:795 -> [ 744]:
+16:28:46:795 -> 
+16:28:46:795 -> ====> stop ble now...
+16:28:46:795 -> 
+16:28:46:796 -> [8294]lmac_bgn_lo_freq_set: 2447
+16:28:46:797 -> [8295]user_sta_add 1:8c:e9:ee:de:4a:7c
+16:28:46:799 -> [8297]send DHCP_ACK ...
+16:28:46:800 -> [8298]Next IP: 192.168.0.101
+16:28:46:800 -> [8298]Assign IP 192.168.0.100 for 8c:e9:ee:de:4a:7c, flags=0 (next:192.168.0.101)
+16:28:46:802 -> [8300]IP Pool:
+16:28:46:803 -> [8301]    ip:192.168.0.100 - 8c:e9:ee:de:4a:7c
+16:28:47:387 -> [8886]freemem:20876, custom mem:16284
+16:28:47:685 -> [1273]:State:501, Vol:4098(100%), Cur:4160
+16:28:48:354 -> [9853]tx_status: total:65, retry:57, lost:0
+16:28:48:387 -> [9886]freemem:20876, custom mem:16284
+16:28:49:354 -> --------------------
+16:28:49:356 -> local:08:17:68:87:b6:24
+16:28:49:356 ->     bios:2, pack:8
+16:28:49:356 ->     pwr idx: 0
+16:28:49:356 ->     chip-temperature: 44
+16:28:49:356 ->     freq:2447, bg_rssi:-91
+16:28:49:357 ->     cca: -77, -72, -67
+16:28:49:357 ->     tx: txq:0, ps:0, tx_stat_q:0,
+16:28:49:358 ->         tx dma:227, total tx:199, retry:119, tx lost:0, tx err:0
+16:28:49:358 ->     rx: frms:234, data:226
+16:28:49:359 ->     throughput: tx: 47.06 Kbps, rx: 63.25 Kbps
+16:28:49:359 ->     max gain:7
+16:28:49:360 -> sta:8c:e9:ee:de:4a:7c, aid:1, rssi:-61, evm:-26, tx frm type:*3, tx mcs:*5, sgi:1, freq offset:1070
+16:28:49:361 ->     ifidx:1, MAC:08:17:68:87:b6:24
+16:28:49:361 -> 
+16:28:49:361 -> --------------------
+16:28:49:387 -> [10886]freemem:20876, custom mem:16284
+16:28:50:388 -> [11887]freemem:20876, custom mem:16284
+16:28:51:388 -> [12887]ip:a00a8c0  freemem:20876
+16:28:51:388 -> [12887]freemem:20876, custom mem:16284
+16:28:51:761 -> hgdvp_close...............................................................
+16:28:51:764 -> [ 187]:OTA: Start OTA...
+16:28:51:811 -> [ 195]:OTA: file size:394256, name: airlook_patched_ota.bin
+16:28:51:812 -> 
+16:28:51:861 -> [13360]Can not find boot header!
+16:28:51:862 -> [13360]not loader program,this normal ota file
+16:28:51:863 -> [13361]fwinfo_check_customer_id:Not encrypt firmware
+16:28:52:511 -> [13853]tx_status: total:64, retry:26, lost:0
+16:28:52:545 -> [13887]freemem:16748, custom mem:16284
+16:28:53:085 -> [1273]:State:501, Vol:4098(100%), Cur:4160
+16:28:53:765 -> [14853]tx_status: total:99, retry:90, lost:3
+16:28:53:835 -> [14887]freemem:16748, custom mem:16284
+16:28:55:050 -> --------------------
+16:28:55:052 -> local:08:17:68:87:b6:24
+16:28:55:052 ->     bios:2, pack:8   pwr idx: 0
+16:28:55:052 ->     chip-temperature: 48
+16:28:55:052 ->     freq:2447, bg_rssi:-89
+16:28:55:052 ->     cca: -76, -71, -66
+16:28:55:053 ->     tx: txq:0, ps:0, tx_stat_q:0,
+16:28:55:053 ->         tx dma:402, total tx:367, retry:221, tx lost:5, tx err:0
+16:28:55:054 ->     rx: frms:446, data:440
+16:28:55:054 ->     throughput: tx: 61.79 Kbps, rx: 707.99 Kbps
+16:28:55:055 ->     max gain:7
+16:28:55:055 -> sta:8c:e9:ee:de:4a:7c, aid:1, rssi:-60, evm:-17, tx frm type:*3, tx mcs:*5, sgi:1, freq offset:2849
+16:28:55:056 ->     ifidx:1, MAC:08:17:68:87:b6:24
+16:28:55:056 -> 
+16:28:55:056 -> --------------------
+16:28:55:085 -> [15888]freemem:16748, custom mem:16284
+16:28:56:301 -> [16888]freemem:16748, custom mem:16284
+16:28:57:483 -> [17853]tx_status: total:83, retry:37, lost:2
+16:28:57:518 -> [17888]freemem:16748, custom mem:16284
+16:28:58:275 -> [ 137]:OTA: Upgrade ok ###
+16:28:58:740 -> [18853]tx_status: total:72, retry:56, lost:2
+16:28:58:775 -> [18888]ip:a00a8c0  freemem:18512
+16:28:58:776 -> [18888]freemem:18512, custom mem:16284
+16:28:58:776 -> [ 209]:OTA: Stop OTA!
+16:28:58:977 -> [  75]:DEVICE WILL REBOOT IN 1S...
+16:28:59:140 -> [1273]:State:501, Vol:4098(100%), Cur:4160
+16:28:59:740 -> [19853]tx_status: total:2, retry:0, lost:0
+16:28:59:775 -> [19888]freemem:18700, custom mem:16284
+16:29:00:126 -> 
+---- Closed the serial port /dev/ttyACM0 ----
+

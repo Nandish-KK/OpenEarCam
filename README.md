@@ -1,35 +1,32 @@
-WIP..
-To be added
-1. Configuration steps
-2. Firmware findings
-3. Credits
-4. uart logs
-
 # [TXW816 Based Otoscope] — Hardware/Software Reverse Engineering
 
-> Reverse engineering the Taixen TXW816 based MO-Link IP camera otoscope for enabling custom configuration
+> Reverse engineering the Taixin TXW816 based MO-Link IP camera otoscope for enabling custom configuration
 
 ## Table of Contents
 - [Overview](#overview)
 - [Device Information](#device-information)
-- [Hardware Findings](#hardware-findings)
-- [Interface / Debug Logs](#interface--debug-logs)
+- [Tools](#hardware-findings)
+- [Hardware Findings and Teardown](#interface--debug-logs)
+- [UART logs](#uart-boot-logs)
 - [Firmware Extraction Process](#firmware-extraction-process)
 - [Firmware Analysis / Decompiled Findings](#firmware-analysis--decompiled-findings)
+  - [AT Command Reference](#at-command-reference)
+  - [Binary / Decompiled Findings](#binary--decompiled-findings)
 - [Device Reconfiguration](#device-reconfiguration)
-- [Vulnerabilities / Observations](#vulnerabilities--observations)
-- [Repository Structure](#repository-structure)
-- [Timeline / Changelog](#timeline--changelog)
-- [References](#references)
+  - [WiFi Reference Implementation](#configuration-over-wifi)
+  - [BLE Reference Implementation](#configuration-over-ble)
+  - [OTA Firmware Update](#wifi-ota-update-wifi_otapy)
+- [Vulnerabilities / Observations](#security--practical-risk-assessment)
+- [Android App and Demo clips](#android-app-usage)
 - [Disclaimer](#disclaimer)
 
 ---
 
 ## Overview
 
-I recently came across these cheap Wi-Fi-based otoscope cameras, which seemed like a bargain purely in terms of hardware performance. Although the actual functionality delivered by the product claims is somewhat underwhelming, its low price point (350–400rs / $3-$4) makes it justifiable.
+I recently came across these cheap Wi-Fi-based otoscope cameras, which seemed like a bargain purely in terms of hardware performance. Although the actual functionality delivered by the product claims is somewhat underwhelming, its low price point (350-400rs / $3-$4) makes it justifiable.
 
-These cameras are designed for ear wax removal and are intended to be used inside the ear canals. I am not here to judge whether it is safe to put it in your ear or not; I am purely interested in evaluating the hardware and software components.
+These cameras are designed for ear wax removal and are intended to be used inside the ear canals. I am not here to judge whether it is safe to put it in your ear or not; I am purely interested in evaluating the hardware and software components. 
 
 ## Device Information
 
@@ -38,42 +35,38 @@ These cameras are designed for ear wax removal and are intended to be used insid
 | brand / model     | AIR-ES (some devices also identify as iTiMo)           |
 | Manufacturer      | MoLink Technology                                      |
 | Wifi mode         | AP mode (default), STA mode (requires reconfiguration) |
-| Hardware version  | 1.0.0                                                  |
-| PCB markings      |                                                        |
-| Main SoC          | Taixen TXW816                                          |
-| Flash/EEPROM chip | built-in SPI flash                                     |
-| RAM               |                                                        |
+| PCB markings      | ES V1.1 (2025-05-18) , iTiMo XJY-Y25A-3H (2025-2-24)   |  |
+| Main SoC          | Taixin TXW816                                          |
+| Flash/EEPROM chip | built-in SPI flash (1MB)                               |
 | Connectivity      | Wi-Fi/BLE                                              |
-| OS/SDK base       | Rhino? RTOS / hgSDK-v2.5.1.7-31060                     |
-
-
+| OS/SDK base       | Rhino RTOS? / hgSDK-v2.5.1.7-31060                     |
 
 ## Tools 
 
 **Hardware**
 - CP2102 USB-UART for UART interface.
-- STM32F103 dev board running cjacker's cklink port (link here)for firmware dumping.
+- STM32F103 dev board running cjacker's [cklink port](https://github.com/cjacker/cklink-lite-fw-convertor) for firmware dumping and flashing.
 - Pi HQ Camera with 100x lens for close-up captures.
-
+ 
 **Software**
-- LLM's (Gemini:Argon and Calude:Sonnet 5) to handle most of the debugging, script generation and app creation.
-- Ghidra (version 12.2 with CSKY addon) link here
+- LLM's (Gemini:Argon and Claude:Sonnet 5) to handle most of the decompilation, debugging, script generation and app creation.
+- Ghidra (version 12.2 with CSKY addon) for cross verifying llm decompilation.
+- Network Analyzer, PCAPdroid and Wireshark for analyzing ip address, ports and packets.
 
 ## Hardware Findings and Teardown
 
-I was able to obtain two different versions of these ear cameras. The first unit, labeled "iTiMo", was sacrificed specifically for sensor teardown. Following that, I acquired two more cameras labeled "AIR-ES"—which were even cheaper.
+I was able to obtain two different versions of these ear cameras. The first unit, labeled "iTiMo," was damaged while I was trying to remove the camera module. Following that, I acquired two more cameras labeled "AIR-ES," which were even cheaper.
 
 #### Teardown Instructions
-- First, pry off the power button as it prevents the internals from sliding out.
-- After that, either pry off the bottom cover or push the camera shaft to slide out the internal chassis.
-- Some units have screw that holds pcb onto the chassis, unscrew it for debug access.
-- Its also good idea to remove the camera flex to prevent any damage to the camera unit.
-- You will then be greeted with all the useful debug test points, including UART and C-LINK.
-- If you want to go further and remove the camera unit from the metal tube, it can be easy or impossible depending upon the model. Try to remove small drop of hot glue on the bottom of the tube and try pulling the flex carefully. If the module slides down, then your good. If not, it might require extra tools.
 
-itiMo and Air front pic
+- First, pry off the power button, as it prevents the internal chassis from sliding out.
+- After that, either pry off the bottom cover or push the camera shaft to slide the internal chassis out.
+- Some units have a screw holding the PCB onto the chassis — unscrew it for debug access.
+- It's also a good idea to remove the camera flex to prevent any damage to the camera unit.
+- You'll then be greeted with all the useful debug test points, including UART and C-LINK at the back of the PCB.
+- If you want to go further and remove the camera unit from the metal tube, it can be easy or impossible, depending on the model. Try removing the small drop of hot glue on the bottom of the tube, then try pulling the flex carefully. If the module slides out, you're good. If not, it might require extra tools.
 
-The AIR-ES version is clearly optimized for cost efficiency, and its hardware reflects those cost reductions in several ways. For example: while the battery connector in iTiMo uses a JST connector, the AIR-ES has tabs on lithium cells welded directly to the PCB. Additionally, iTiMo uses a less common two-sided FFC connector, whereas the AIR-ES utilizes a 23-position single-sided FFC connector. Finally, they employ different accelerometers: iTiMo uses STM's 3x3 mm LIS3DH sensor, while the AIR link uses a different 2x2 mm accelerometer component (possibly SC7A20, according to Claude, based on its I2C address).
+The AIR-ES version is clearly optimized for cost efficiency, and its hardware reflects those cost reductions in several ways. For example, while the battery connector in the iTiMo uses a JST connector, the AIR-ES has tabs on lithium cells welded directly to the PCB. Additionally, the iTiMo uses a less common two-sided FFC, whereas the AIR-ES utilizes a 23-position single-sided FFC. Finally, they employ different accelerometers: the iTiMo uses STM's 3x3mm LIS3DH sensor, while the AIR-ES uses a different 2x2mm accelerometer component (possibly the SC7A20, according to Claude, based on its I2C address).
 
 <p float = "left">
   <img src="./Pics/pcb_back_side.png" width = "49%" style="margin-right: 10px;" />
@@ -91,7 +84,7 @@ The AIR-ES version is clearly optimized for cost efficiency, and its hardware re
 
 
 
-These are all of the hardware dissimilarities. Both models appear to use the same DVP camera sensor: BYD BF20A6 (I am not 100% certain; this was a guess from Claude based on the I2C address. However, reverse searching the part number reveals multiple Chinese OEM manufacturers advertising otoscopes that use the same sensor, and the silkscreen on iTiMo's FFC also gives some validation).
+These are all of the hardware dissimilarities. Both models appear to use the same DVP camera sensor: BYD BF20A6 (I'm not 100% certain — this was a guess from Claude based on the I2C address. However, reverse-searching the part number reveals multiple Chinese OEM manufacturers advertising otoscopes that use the same sensor, and the silkscreen on the iTiMo's FFC also lends some validation).
 
 <p float = "left">
   <img src="./Pics/otoscope_sensor.png" width = "32%" style="margin-right: 10px;" />
@@ -118,499 +111,45 @@ These are all of the hardware dissimilarities. Both models appear to use the sam
 | Other      | PA8, KEY (connected to button) |
 
 
-## Interface / Debug Logs
 
-Store raw logs under `/logs/` and summarize key findings here.
+## UART Boot Logs 
 
-### UART Boot Logs 
-<details>
-<summary><b>Single press </b></summary>
+These UART logs are captured with device running AIR-ES firmware with custom configuration.
 
-```
-[0]40 00 97 00 a8 43 12 a0
-03:24:25:020 -> [0]28 e0 00 00 00 00 00 00
-03:24:25:020 -> [0]00 00 00 00 00 00 00 00
-03:24:25:021 -> [0]08 17 68 09 b6 87 56 47
-03:24:25:021 -> [0]86 a5 89 77 64 67 00 00
-03:24:25:021 -> [0]80 00 b2 02 a0 1d 00 00
-03:24:25:022 -> [0]00 1d 00 00 07 02 00 00
-03:24:25:022 -> [0]00 00 00 00 07 10 05 00
-03:24:25:022 -> [0]00 00 00 40 00 00 00 00
-03:24:25:023 -> [0]00 00 00 00 00 00 00 ee
-03:24:25:023 -> [0]fa d1 c1 18 8c 21 00 02
-03:24:25:023 -> [0]10 00 02 00 dc 0d 06 07
-03:24:25:023 -> [0]02 04 03 03 0f e0 06 08
-03:24:25:024 -> [0]08 00 0c 06 08 1f 00 17
-03:24:25:024 -> [0]00 02 b0 00 00 00 00 08
-03:24:25:024 -> [0]00 00 00 00 00 f1 03 00
-03:24:25:025 -> [0]f0 3c 0f
-03:24:25:025 -> [0]validity: 1676400d
-03:24:25:025 -> [0][OTA_MSG] OTA_NUM:0  ota_version:31060       run_addr:0
-03:24:25:026 -> [0]PMUCON7=00000000
-03:24:25:026 -> 
-03:24:25:026 -> ** hgSDK-v2.5.1.7-31060, app-0, build time:Dec  2 2024 10:00:49 **
-03:24:25:027 -> **   libcore v2.5.1.7-31060, build time:Oct 21 2024 15:58:12
-03:24:25:027 -> **   libnetutils v2.5.1.7-31060, build time:Oct 21 2024 15:58:27
-03:24:25:028 -> **   libcommon v2.5.1.7-31060, build time:Oct 21 2024 15:58:17
-03:24:25:029 -> **   libosal v2.5.1.7-31060, build time:Oct 21 2024 15:58:12
-03:24:25:029 -> **   libatcmd v2.5.1.7-31060, build time:Oct 21 2024 15:58:18
-03:24:25:030 -> **   liblmac v2.5.1.7-31060, build time:Oct 21 2024 15:58:42
-03:24:25:031 -> **   libwifi v2.5.1.7-31060, build time:Oct 21 2024 15:58:52
-03:24:25:031 -> ------------------------------------------------------------------
-03:24:25:032 -> [0] ------- system restart fault -----------
-03:24:25:033 -> [0][soft_reset]
-03:24:25:033 -> [0] ------- lvd fault -----------
-03:24:25:033 -> [0] ---------------------------------------
-03:24:25:034 -> [1]freemem:160592
-03:24:25:034 -> [1]custom_mem_init:2000da7c
-03:24:25:035 -> [1]custom mem sram:73728
-03:24:25:035 -> [2]skbpool init, total:43576 (0x200391c8~0x20043c00), max per:80%
-03:24:25:036 -> [3]syscfg: invalid magic_num=0, addr=fe000
-03:24:25:036 -> [3]syscfg_read OK!
-03:24:25:037 -> [3]old cfg_ver:259
-03:24:25:037 -> 
-03:24:25:037 -> =============================================
-03:24:25:038 -> ========== WELCOME TO MOLINK BOARD ==========
-03:24:25:038 -> =======   BOARD:899001 VERSION:241202   =======
-03:24:25:039 -> =============================================
-03:24:25:040 -> MAC:    08:17:68:87:b6:24
-03:24:25:040 -> SSID:   MY-CUSTOM-CAM
-03:24:25:040 -> KEY:    12345678
-03:24:25:040 -> CH:     11
-```
-</details>
-<details>
-<summary><b>AP Mode boot log</b></summary>
+\-  [`Single press log`](./logs/uart_single_press.log)
 
-```
-[0]40 00 97 00 a8 43 12 a0
-03:26:32:633 -> [0]28 e0 00 00 00 00 00 00
-03:26:32:634 -> [0]00 00 00 00 00 00 00 00
-03:26:32:634 -> [0]08 17 68 09 b6 87 56 47
-03:26:32:634 -> [0]86 a5 89 77 64 67 00 00
-03:26:32:635 -> [0]80 00 b2 02 a0 1d 00 00
-03:26:32:635 -> [0]00 1d 00 00 07 02 00 00
-03:26:32:635 -> [0]00 00 00 00 07 10 05 00
-03:26:32:635 -> [0]00 00 00 40 00 00 00 00
-03:26:32:636 -> [0]00 00 00 00 00 00 00 ee
-03:26:32:636 -> [0]fa d1 c1 18 8c 21 00 02
-03:26:32:636 -> [0]10 00 02 00 dc 0d 06 07
-03:26:32:637 -> [0]02 04 03 03 0f e0 06 08
-03:26:32:637 -> [0]08 00 0c 06 08 1f 00 17
-03:26:32:637 -> [0]00 02 b0 00 00 00 00 08
-03:26:32:638 -> [0]00 00 00 00 00 f1 03 00
-03:26:32:638 -> [0]f0 3c 0f
-03:26:32:638 -> [0]validity: 1676400d
-03:26:32:638 -> [0][OTA_MSG] OTA_NUM:0  ota_version:31060       run_addr:0
-03:26:32:639 -> [0]PMUCON7=00000000
-03:26:32:639 -> 
-03:26:32:639 -> ** hgSDK-v2.5.1.7-31060, app-0, build time:Dec  2 2024 10:00:49 **
-03:26:32:640 -> **   libcore v2.5.1.7-31060, build time:Oct 21 2024 15:58:12
-03:26:32:641 -> **   libnetutils v2.5.1.7-31060, build time:Oct 21 2024 15:58:27
-03:26:32:641 -> **   libcommon v2.5.1.7-31060, build time:Oct 21 2024 15:58:17
-03:26:32:642 -> **   libosal v2.5.1.7-31060, build time:Oct 21 2024 15:58:12
-03:26:32:643 -> **   libatcmd v2.5.1.7-31060, build time:Oct 21 2024 15:58:18
-03:26:32:643 -> **   liblmac v2.5.1.7-31060, build time:Oct 21 2024 15:58:42
-03:26:32:644 -> **   libwifi v2.5.1.7-31060, build time:Oct 21 2024 15:58:52
-03:26:32:645 -> ------------------------------------------------------------------
-03:26:32:645 -> [0] ------- system restart fault -----------
-03:26:32:646 -> [0][soft_reset]
-03:26:32:646 -> [0] ------- lvd fault -----------
-03:26:32:647 -> [0] ---------------------------------------
-03:26:32:647 -> [1]freemem:160592
-03:26:32:648 -> [1]custom_mem_init:2000da7c
-03:26:32:648 -> [1]custom mem sram:73728
-03:26:32:648 -> [2]skbpool init, total:43576 (0x200391c8~0x20043c00), max per:80%
-03:26:32:649 -> [3]syscfg: invalid magic_num=0, addr=fe000
-03:26:32:650 -> [3]syscfg_read OK!
-03:26:32:650 -> [3]old cfg_ver:259
-03:26:32:651 -> 
-03:26:32:651 -> =============================================
-03:26:32:651 -> ========== WELCOME TO MOLINK BOARD ==========
-03:26:32:654 -> =======   BOARD:899001 VERSION:241202   =======
-03:26:32:654 -> =============================================
-03:26:32:654 -> MAC:    08:17:68:87:b6:24
-03:26:32:654 -> SSID:   MY-CUSTOM-CAM
-03:26:32:654 -> KEY:    12345678
-03:26:32:654 -> CH:     11
-03:26:32:654 -> 
-03:26:33:287 -> [1589]:Lock power now...
-03:26:33:287 -> JPG start
-03:26:33:287 -> [641]csi_test start,iic init
-03:26:33:287 -> [641]iic init finish,sensor reset & set sensor clk into 6M
-03:26:33:288 -> hgdvp_set_baudrate:clock:480000000
-03:26:33:308 -> [662]set sensor finish ,Auto Check sensor id
-03:26:33:309 -> [662]ID: 0xff, 0x9b, 0x42, 0x43, 0x00
-03:26:33:310 -> [663]ID: 0xff, 0xa0, 0x42, 0x43, 0x00
-03:26:33:311 -> [664]ID: 0xff, 0xbb, 0x66, 0x67, 0xf0
-03:26:33:311 -> [665]ID: 0xff, 0x10, 0x42, 0x43, 0xf1
-03:26:33:312 -> [665]ID: 0xff, 0x9d, 0x42, 0x43, 0xf0
-03:26:33:313 -> [666]preset table num:2
-03:26:33:313 -> [667]ID: 0xff, 0xc0, 0x62, 0x63, 0x00
-03:26:33:314 -> [668]ID: 0x20, 0x3a, 0xdc, 0xdd, 0xfc
-03:26:33:315 -> [668]ID: 0xa6, 0x03, 0xdc, 0xdd, 0xfd
-03:26:33:316 -> [669]ID: 0xff, 0x96, 0x60, 0x61, 0x04
-03:26:33:316 -> [670]ID: 0x20, 0x20, 0xdc, 0xdd, 0xfc
-03:26:33:317 -> [670]id =20 num:9 
-03:26:33:317 -> [671]Auto Check sensor id finish
-03:26:33:317 -> [671]mclk:24000000MHz
-03:26:33:318 -> hgdvp_set_baudrate:clock:480000000
-03:26:33:318 -> [672]init:180537a0 u8Addrbytnum:1,u8Databytnum:1
-03:26:33:319 -> [672]SENSER....init
-03:26:33:366 -> [719]init table num:364
-03:26:33:366 -> [720]SENSR ident ok:640*480
-03:26:33:367 -> [720]csi init start  --
-03:26:33:367 -> [720]csi set size ====>640*480
-03:26:33:367 -> [721]csi dvp_size_set
-03:26:33:368 -> [721]csi IRQ init
-03:26:33:368 -> [721]dvpirq_register:1 18019fc8  18019fc8
-03:26:33:368 -> [722]dvpirq_register:0 18019fb4  18019fb4
-03:26:33:369 -> [722]vppirq_register:0 18019e1c  18019e1c
-03:26:33:369 -> [723]vppirq_register:1 18019e20  18019e20
-03:26:33:370 -> [723]vppirq_register:2 18019e18  18019e18
-03:26:33:370 -> [724]vppirq_register:3 18019f84  18019f84
-03:26:33:370 -> [724]vppirq_register:4 18019f98  18019f98
-03:26:33:371 -> [725]vppirq_register:5 18019e08  18019e08
-03:26:33:372 -> [725]vppirq_register:6 18019df8  18019df8
-03:26:33:372 -> [726]vppirq_register:7 18019de8  18019de8
-03:26:33:372 -> [726]csi IRQ init finish,start get data
-03:26:33:373 -> [727]ADKEY baud:239
-03:26:33:373 -> [727]*** open ADC success!
-03:26:33:374 -> [727]*** add success: ADC channel cnt = 1, name:1
-03:26:33:374 -> [728]*** add success: ADC channel cnt = 2, name:257
-03:26:33:375 -> [ 205]:IMU i2c init:20000484
-03:26:33:375 -> [ 216]:IMU init now, check id start...
-03:26:33:376 -> IMU ID: ff, 13, 4e, 4f,1
-03:26:33:376 -> IMU ID: 11, 11, 32, 33,f
-03:26:33:377 -> [ 134]:IMU ID = 11 idx:1 
-03:26:33:377 -> 
-03:26:33:377 -> [ 269]:USB IN
-03:26:33:377 -> [ 450]:key PWR init now...
-03:26:33:378 -> [2250]:Start key thread...
-03:26:33:476 -> [ 227]:init table num:18
-03:26:33:476 -> 
-03:26:33:477 -> [ 249]:init pre table num:5
-03:26:33:477 -> 
-03:26:33:478 -> [831]lmac rx info size:36
-03:26:33:478 -> [832]GAP0 : 20034dc8
-03:26:33:478 -> [832]GAP1 : 200391c0
-03:26:33:479 -> [832]lmac rx buff:20034dd0, size:17392, hw rx buff size:11368, ampdu:7, max subfrm:3
-03:26:33:480 -> [833]lmac priv: 20028f04
-03:26:33:480 -> [833]lmac tx  : 20029330
-03:26:33:480 -> [834]lmac rx  : 2002a4fc
-03:26:33:480 -> [834]lmac ble rx: 00000000
-03:26:33:481 -> [834]pack:8, bios_id:2
-03:26:33:481 -> [835]use AMPM DPD!
-03:26:33:482 -> [835]verf:0x7, ibpt:0x4, ibct:0x6, iref:0x6
-03:26:33:482 -> [836]verfvco_trim:0x8, verfcp_trim:0x6, verfdiv_trim:0x5
-03:26:33:483 -> [836]verfdsm_trim:0x4, verfvcc25_trim:0x1
-03:26:33:483 -> [837]da cap:7, da gain:1
-03:26:33:485 -> [839]txdcoc from:1, i:7, q:2
-03:26:33:486 -> [840]tx imb from:1, pm:81, gm:7
-03:26:33:487 -> [840]rx dcoc from:1
-03:26:33:487 -> [840]g:0, ana:64, i:-1, q:1
-03:26:33:487 -> [841]g:1, ana:0, i:-6, q:0
-03:26:33:487 -> [841]g:2, ana:0, i:-6, q:0
-03:26:33:488 -> [841]g:3, ana:0, i:-16, q:-6
-03:26:33:488 -> [842]g:4, ana:0, i:-16, q:-6
-03:26:33:488 -> [842]g:5, ana:0, i:-17, q:-6
-03:26:33:489 -> [842]g:6, ana:0, i:-16, q:-6
-03:26:33:489 -> [843]g:7, ana:0, i:-18, q:-6
-03:26:33:489 -> [843]rx imb from:1
-03:26:33:490 -> [843]g:0, 8166, 4073
-03:26:33:490 -> [843]g:1, 8168, 4066
-03:26:33:490 -> [844]g:2, 8168, 4067
-03:26:33:490 -> [844]g:3, 8160, 4062
-03:26:33:490 -> [844]g:4, 8172, 4064
-03:26:33:491 -> [844]g:5, 8166, 4063
-03:26:33:491 -> [845]g:6, 8168, 4063
-03:26:33:491 -> [845]g:7, 8160, 4060
-03:26:33:492 -> [845]time offset:0, 23
-03:26:33:492 -> [846]lmac test: 2002aca8
-03:26:33:492 -> [846]set_bss_bw: 20M
-03:26:33:493 -> [846]lmac_bgn_lo_freq_set: 2432
-03:26:33:494 -> [848]set rts_threshold =2304
-03:26:33:494 -> [848]lmac set mac0 addr:08:17:68:87:b6:24
-03:26:33:495 -> [848]*** ADC module info: ADC channel repeat!!!
-03:26:33:495 -> [849]*** add success: ADC channel cnt = 3, name:258
-03:26:33:496 -> [850]*** add success: ADC channel cnt = 4, name:262
-03:26:33:497 -> [850]*** delete success: ADC channel cnt = 3
-03:26:33:499 -> [853]lmac_bgn_lo_freq_set: 2412
-03:26:33:501 -> [854]lmac_bgn_lo_freq_set: 2412
-03:26:33:502 -> [856]set rts_threshold =1600
-03:26:33:503 -> Tx gain table:97, 97, 97, 92, 88, 83, 78, 74, 97, 97, 92, 88, 83, 78, 74, 74, 97, 97, 97, 97, 
-03:26:33:504 -> [857]lmac_bgn_lo_freq_set: 2412
-03:26:33:505 -> [859]set ac= 0 aifs= 2 cw_min= 15 cwmax= 1023 txop= 79
-03:26:33:506 -> [859]set ac= 1 aifs= 6 cw_min= 15 cwmax= 1023 txop= 79
-03:26:33:506 -> [860]set ac= 2 aifs= 1 cw_min= 7 cwmax= 15 txop= 128
-03:26:33:507 -> [861]set ac= 3 aifs= 1 cw_min= 3 cwmax= 7 txop= 65
-03:26:33:508 -> [861]set ac= 0 aifs= 2 cw_min= 15 cwmax= 1023 txop= 79
-03:26:33:508 -> [862]set ac= 1 aifs= 6 cw_min= 15 cwmax= 1023 txop= 79
-03:26:33:509 -> [862]set ac= 2 aifs= 1 cw_min= 7 cwmax= 15 txop= 128
-03:26:33:510 -> [863]set ac= 3 aifs= 1 cw_min= 3 cwmax= 7 txop= 65
-03:26:33:510 -> [ 126]:====> FACTORY MODE, START SCAN NOW...
-03:26:33:511 -> [864]inteface1: start scanning ...
-03:26:33:511 -> [865]vif1 state WPA_DISCONNECTED -> WPA_SCANNING
-03:26:33:512 -> [866]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:33:513 -> [866]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:33:711 -> [1065]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:33:712 -> [1065]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:33:911 -> [1265]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:33:912 -> [1265]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:34:111 -> [1465]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:34:112 -> [1465]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:34:311 -> [1665]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:34:312 -> [1665]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:34:511 -> [1865]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:34:512 -> [1865]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:34:513 -> 
-03:26:34:513 -> Array:[0,0,0,]
-03:26:34:513 -> 
-03:26:34:711 -> [2065]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:34:712 -> [2065]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:34:911 -> [2265]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:34:912 -> [2265]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:35:111 -> [2465]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:35:112 -> [2465]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:35:311 -> [2665]lmac dbg!!!mac addr err:00:00:00:00:00:00
-03:26:35:312 -> [2665]Func:lmac_bgn_tx_check Line:806 LR=0x1802afc0
-03:26:35:511 -> [2865]lmac_bgn_lo_freq_set: 2412
-03:26:35:512 -> [2866]lmac_bgn_lo_freq_set: 2412
-03:26:35:514 -> [2867]inteface1: scan done!
-03:26:35:523 -> [2877]lmac set mac0 addr:08:17:68:87:b6:24
-03:26:35:524 -> [2877]lmac_bgn_lo_freq_set: 2462
-03:26:35:525 -> [1159]:error sta ssid or mode !!
-03:26:35:526 -> [ 219]:read sta info error.
-03:26:35:526 -> [2879]lmac set mac0 addr:08:17:68:87:b6:24
-03:26:35:526 -> [2880]lmac_bgn_lo_freq_set: 2462
-03:26:35:528 -> [2881]ieee80211_ap_ioctl:164::set channel 11
-03:26:35:528 -> [2882]set ac= 0 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
-03:26:35:529 -> [2883]set ac= 1 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
-03:26:35:530 -> [2883]set ac= 2 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
-03:26:35:530 -> [2884]set ac= 3 aifs= 1 cw_min= 1 cwmax= 3 txop= 0
-03:26:35:532 -> [2886]hgkey: cipher= 0xfac04 flags= 0x80 keyidx= 1 keylen= 16 key= 0x2002bfb2, addr=08:17:68:87:b6:24
-03:26:35:533 -> RSN: added PMKID: 50 54 6d d8 87 eb f7 87 34 22 62 f7 57 8d 58 82 
-03:26:35:534 -> [2887]lmac_bgn_set_key: cmd:0, MAC:08:17:68:87:b6:24
-03:26:35:535 -> [2888]    CCMP
-03:26:35:535 -> [2888]    GTK
-03:26:35:535 -> [2888]    key:1
-03:26:35:535 -> 50, 54, 6d, d8, 87, eb, f7, 87, 34, 22, 62, f7, 57, 8d, 58, 82, 
-03:26:35:536 -> [2889]vif2 state WPA_DISCONNECTED -> WPA_COMPLETED
-03:26:35:537 -> [2891]add w0 interface!
-03:26:35:538 -> eloop_init:287::start
-03:26:35:539 -> user_eloop_run:309::run
-03:26:35:543 -> [ 539]:dhcpd start ------------
-03:26:35:544 -> [2898]dns sock :2
-03:26:35:545 -> [2898]ota num:0 version:31060
-03:26:35:545 -> [2899]ip:a00a8c0  freemem:25200
-03:26:35:545 -> [ 719]:create cmd socket success:4  9
-03:26:35:546 -> [2900]no this event(20005)...
-03:26:35:547 -> [2900]scan down.......
-03:26:35:547 -> [2901]jpeg_stream_init:780
-03:26:35:548 -> [2901]opcode_func:337
-03:26:35:548 -> [2901]mj1 open
-03:26:35:548 -> [2902]src:2002F234
-03:26:35:548 -> [2902]src open_ref:1
-03:26:35:548 -> [ 500]:Stream rtp-jpeg opened...
-03:26:36:546 -> [3900]freemem:22444, custom mem:16284
-03:26:36:547 -> [ 676]: strlen(sys_cfgs.ssid) 13
-03:26:36:547 -> [3900]ble_ll: set adv data, len=28
-03:26:36:547 -> [3901]ble_ll: set scan_resp data, len=29
-03:26:36:548 -> [3901]ble_ll: set adv en:1
-03:26:36:548 -> [3902]ble_ll: set coexist en:1, decrease duty cycle:0
-03:26:36:838 -> [1273]:State:301, Vol:3438(100%), Cur:3688
-03:26:37:177 -> [4531]type 2: drop adv data
-03:26:37:546 -> [4900]freemem:22444, custom mem:16284
-03:26:38:499 -> --------------------
-03:26:38:500 -> local:08:17:68:87:b6:24
-03:26:38:500 ->     bios:2, pack:8 
-03:26:38:500 ->     pwr idx: 0
-03:26:38:500 ->     chip-temperature: 52
-03:26:38:500 ->     freq:2462, bg_rssi:-90
-03:26:38:501 ->     cca: -70, -60, -62
-03:26:38:501 ->     tx: txq:0, ps:0, tx_stat_q:0,
-03:26:38:501 ->         tx dma:2, total tx:0, retry:0, tx lost:0, tx err:0
-03:26:38:502 ->     rx: frms:4, data:0
-03:26:38:503 ->     throughput: tx: 0 bps, rx: 0 bps
-03:26:38:503 ->     max gain:7
-03:26:38:503 -> --------------------
-03:26:38:546 -> [5900]freemem:22444, custom mem:16284
-03:26:39:546 -> [6900]freemem:22444, custom mem:16284
-03:26:40:546 -> [7900]freemem:22444, custom mem:16284
-03:26:41:546 -> [8900]ip:a00a8c0  freemem:22444
-03:26:41:546 -> [8900]freemem:22444, custom mem:16284
-03:26:41:838 -> [1273]:State:301, Vol:3438(7%), Cur:3688
-03:26:42:546 -> [9900]freemem:22444, custom mem:16284
-03:26:43:106 -> [10460]type 2: drop adv data
-03:26:43:499 -> --------------------
-03:26:43:499 -> local:08:17:68:87:b6:24
-03:26:43:500 ->     bios:2, pack:8 
-03:26:43:500 ->     pwr idx: 0
-03:26:43:500 ->     chip-temperature: 54
-03:26:43:500 ->     freq:2462, bg_rssi:-89
-03:26:43:501 ->     cca: -70, -60, -62
-03:26:43:501 ->     tx: txq:0, ps:0, tx_stat_q:0,
-03:26:43:501 ->         tx dma:1, total tx:0, retry:0, tx lost:0, tx err:0
-03:26:43:502 ->     rx: frms:4, data:0
-03:26:43:503 ->     throughput: tx: 0 bps, rx: 0 bps
-03:26:43:503 ->     max gain:7
-03:26:43:503 -> --------------------
-03:26:43:546 -> [10900]freemem:22444, custom mem:16284
-03:26:44:546 -> [11900]freemem:22444, custom mem:16284
-03:26:45:546 -> [12900]freemem:22444, custom mem:16284
-03:26:46:546 -> [13900]freemem:22444, custom mem:16284
-03:26:46:838 -> [1273]:State:301, Vol:3438(7%), Cur:3683
-03:26:47:546 -> [14900]ip:a00a8c0  freemem:22444
-03:26:47:546 -> [14900]freemem:22444, custom mem:16284
-03:26:47:897 -> [15251]lmac_bgn_add_sta: if:1, aid1, addr:a6:7c:39:01:21:f7[15252]rc_init: type= 1 mcs_mask= 0xffff0
-03:26:47:899 -> 
-03:26:47:899 -> [15253]WPA: start authentication
-03:26:47:899 -> [15253]hgkey: cipher= 0x0 flags= 0x8 keyidx= 0 keylen= 0 key= 0x2002bf6e, addr=a6:7c:39:01:21:f7
-03:26:47:901 -> [15254]lmac_bgn_set_key: cmd:1, MAC:a6:7c:39:01:21:f7
-03:26:47:901 -> [15255]    PTK
-03:26:47:902 -> [15256]hgkey: cipher= 0xfac04 flags= 0x80 keyidx= 1 keylen= 16 key= 0x2002bf6a, addr=08:17:68:87:b6:24
-03:26:47:903 -> RSN: added PMKID: 4c 38 8a ed 6f cf 3f d0 78 7c f9 d6 cc 60 7c da 
-03:26:47:904 -> [15258]lmac_bgn_set_key: cmd:0, MAC:08:17:68:87:b6:24
-03:26:47:905 -> [15258]    CCMP
-03:26:47:905 -> [15259]    GTK
-03:26:47:905 -> [15259]    key:1
-03:26:47:905 -> 4c, 38, 8a, ed, 6f, cf, 3f, d0, 78, 7c, f9, d6, cc, 60, 7c, da, 
-03:26:47:906 -> [15260]WPA: sending 1/4 msg of 4-Way Handshake
-03:26:47:920 -> [15274]WPA: received EAPOL-Key frame (2/4 Pairwise)
-03:26:47:922 -> [15275]WPA: sending 3/4 msg of 4-Way Handshake
-03:26:47:935 -> [15289]WPA: received EAPOL-Key frame (4/4 Pairwise)
-03:26:47:936 -> [15290]hgkey: cipher= 0xfac04 flags= 0x8 keyidx= 0 keylen= 16 key= 0x2002bdd6, addr=a6:7c:39:01:21:f7
-03:26:47:937 -> RSN: added PMKID: 48 29 6d 04 41 c6 49 c4 45 c0 75 e7 2e 12 47 6c 
-03:26:47:938 -> [15292]lmac_bgn_set_key: cmd:0, MAC:a6:7c:39:01:21:f7
-03:26:47:939 -> [15292]    CCMP
-03:26:47:939 -> [15293]    PTK
-03:26:47:939 -> [15293]    key:0
-03:26:47:939 -> 48, 29, 6d, 04, 41, c6, 49, c4, 45, c0, 75, e7, 2e, 12, 47, 6c, 
-03:26:47:940 -> [15294]inteface2: sta a6:7c:39:01:21:f7 connected
-03:26:47:941 -> [15294]WPA: pairwise key handshake completed (RSN)
-03:26:47:942 -> [ 744]:
-03:26:47:942 -> 
-03:26:47:942 -> ====> stop ble now...
-03:26:47:942 -> 
-03:26:47:942 -> [15296]lmac_bgn_lo_freq_set: 2462
-03:26:47:944 -> [15298]user_sta_add 1:a6:7c:39:01:21:f7
-03:26:48:469 -> [15823]send DHCP_OFFER ...
-03:26:48:470 -> [15823]Next IP: 192.168.0.101
-03:26:48:470 -> [15824]Assign IP 192.168.0.100 for a6:7c:39:01:21:f7, flags=0 (next:192.168.0.101)
-03:26:48:480 -> [15834]send DHCP_ACK ...
-03:26:48:481 -> [15835]Assign IP 192.168.0.100 for a6:7c:39:01:21:f7, flags=0 (next:192.168.0.101)
-03:26:48:483 -> [15836]IP Pool:
-03:26:48:483 -> [15837]    ip:192.168.0.100 - a6:7c:39:01:21:f7
-03:26:48:499 -> --------------------
-03:26:48:499 -> local:08:17:68:87:b6:24
-03:26:48:500 ->     bios:2, pack:8 
-03:26:48:500 ->     pwr idx: 0
-03:26:48:500 ->     chip-temperature: 56
-03:26:48:500 ->     freq:2462, bg_rssi:-90
-03:26:48:501 ->     cca: -66, -61, -56
-03:26:48:501 ->     tx: txq:0, ps:0, tx_stat_q:0,
-03:26:48:502 ->         tx dma:15, total tx:7, retry:0, tx lost:0, tx err:0
-03:26:48:502 ->     rx: frms:21, data:12
-03:26:48:503 ->     throughput: tx: 0 bps, rx: 0 bps
-03:26:48:503 ->     max gain:7
-03:26:48:503 -> sta:a6:7c:39:01:21:f7, aid:1, rssi:-45, evm:-21, tx frm type:*3, tx mcs:*0, sgi:1, freq offset:27732
-03:26:48:504 ->     ifidx:1, MAC:08:17:68:87:b6:24
-03:26:48:505 -> 
-03:26:48:505 -> --------------------
-03:26:48:546 -> [15900]freemem:20892, custom mem:16284
-03:26:49:546 -> [16900]freemem:20892, custom mem:16284
-03:26:49:942 -> [ 223]:add a stream client 0:6400a8c0  21172
-03:26:50:499 -> [17853]tx_status: total:177, retry:62, lost:4
-03:26:50:546 -> [17900]freemem:20892, custom mem:16284
-03:26:51:499 -> [18853]tx_status: total:279, retry:8, lost:0
-03:26:51:546 -> [18900]freemem:20892, custom mem:16284
-03:26:51:846 -> [1273]:State:701, Vol:3438(7%), Cur:3683
-03:26:52:499 -> [19853]tx_status: total:301, retry:13, lost:0
-03:26:52:546 -> [19900]freemem:20696, custom mem:16284
-03:26:53:499 -> --------------------
-03:26:53:499 -> local:08:17:68:87:b6:24
-03:26:53:500 ->     bios:2, pack:8 
-03:26:53:500 ->     pwr idx: 0
-03:26:53:500 ->     chip-temperature: 59
-03:26:53:500 ->     freq:2462, bg_rssi:-90
-03:26:53:501 ->     cca: -66, -61, -56
-03:26:53:501 ->     tx: txq:0, ps:0, tx_stat_q:0,
-03:26:53:501 ->         tx dma:1088, total tx:1073, retry:100, tx lost:4, tx err:0
-03:26:53:502 ->     rx: frms:150, data:135
-03:26:53:502 ->     throughput: tx: 3.14 Mbps, rx: 12.20 Kbps
-03:26:53:503 ->     max gain:7
-03:26:53:503 -> sta:a6:7c:39:01:21:f7, aid:1, rssi:-49, evm:-21, tx frm type:*3, tx mcs:*5, sgi:1, freq offset:276
-03:26:53:504 ->     ifidx:1, MAC:08:17:68:87:b6:24
-03:26:53:505 -> 
-03:26:53:505 -> --------------------
-03:26:53:546 -> [20900]ip:a00a8c0  freemem:20684
-03:26:53:547 -> [20900]freemem:20684, custom mem:16284
-03:26:54:547 -> [21901]freemem:20892, custom mem:16284
-03:26:55:499 -> [22853]tx_status: total:284, retry:19, lost:0
-03:26:55:546 -> [22901]freemem:20892, custom mem:16284
-03:26:56:499 -> [23853]tx_status: total:291, retry:24, lost:0
-03:26:56:546 -> [23901]freemem:20892, custom mem:16284
-03:26:56:848 -> [1273]:State:701, Vol:3438(7%), Cur:3683
-03:26:57:499 -> [24853]tx_status: total:298, retry:11, lost:0
-03:26:57:546 -> [24901]freemem:20892, custom mem:16284
-03:26:58:499 -> --------------------
-03:26:58:499 -> local:08:17:68:87:b6:24
-03:26:58:500 ->     bios:2, pack:8 
-03:26:58:500 ->     pwr idx: 0
-03:26:58:500 ->     chip-temperature: 60
-03:26:58:500 ->     freq:2462, bg_rssi:-90
-03:26:58:501 ->     cca: -66, -61, -56
-03:26:58:501 ->     tx: txq:0, ps:0, tx_stat_q:0,
-03:26:58:501 ->         tx dma:1440, total tx:1440, retry:104, tx lost:0, tx err:0
-03:26:58:502 ->     rx: frms:94, data:94
-03:26:58:502 ->     throughput: tx: 3.16 Mbps, rx: 5.11 Kbps
-03:26:58:503 ->     max gain:7
-03:26:58:503 -> sta:a6:7c:39:01:21:f7, aid:1, rssi:-45, evm:-21, tx frm type:*3, tx mcs:*5, sgi:1, freq offset:2444
-03:26:58:504 ->     ifidx:1, MAC:08:17:68:87:b6:24
-03:26:58:505 -> 
-03:26:58:505 -> --------------------
-03:26:58:546 -> [25901]freemem:20892, custom mem:16284
----- Closed the serial port /dev/ttyUSB0 ----
-```
-</details>
+\-  [`AP mode long press`](./logs/uart_long_press_ap_mode.log)
 
-<details>
-<summary><b>STA Mode boot log (click to expand)</b></summary>
-</details>
+\- [`STA mode long press`](./logs/uart_long_press_sta_mode.log)
 
-- File: `logs/uart_long_press_ap_mode.log`
-- Baud rate / settings used:
-- Notable output (bootloader version, kernel messages, login prompts):
+\- [`OTA update log`](./logs/ota.log)
 
-### Network Traffic Captures (if applicable)
-- Tool used (Wireshark, tcpdump):
-- File: `logs/network_capture_<date>.pcap`
-- Summary of relevant traffic:
+- Baud rate: 921600
+- Notable output : [OTA_MSG] OTA_NUM:1  ota_version:31061; OTA_NUM ping-pongs (0,1) with each OTA while ota_version increments.
 
 ## Firmware Extraction Process
 
-The current well documented method for extraction and flashing is to use the CK-link debuggers along with the SDK tools. If your using the GUI method, check out this post on elektroda forums(link here).
-I used an stm32f103 pcb from one of my old projects to make a hardware debugger, if you got stm32 blue pill, your good to go. Checkout cjacker's cklink-lite-fw-convertor for more info. (link here)
+The current well-documented method for extraction and flashing is to use CK-Link debuggers along with the Debug Server. If you're using the GUI method, check out this post on the [Elektroda](https://www.elektroda.com/news/news4123724.html) forums.
 
-photohere
+I initially had an STM32F103C6 board, which turned out to be incompatible, and had to swap the controller for a C8 variant I had on hand (see Common Issues below for why) — if you have an STM32 Blue Pill, you're good to go. Check out cjacker's [`cklink-lite-fw-convertor`](https://github.com/cjacker/cklink-lite-fw-convertor/tree/main) for more info. Optionally you can find latest patched ck-link-lite firmware on this repo as well.
 
-### 
-If you are using linux/macos, use T-head debug server. You can find it in the Xuantie community downloads
-If the Debugserver fails to detect your ck-link, try launching it with `sudo`. Launch the server right after the mcu boots, after a while it doesn't respond for debugging.
-After sucessfull connection , Debugserver will list the details of the mcu. 
+![flash_setup](./Pics/firmware_setup.png)
+
+### Command-line Method (Linux/macOS)
+
+If you're on Linux/macOS, use the T-Head/XuanTie Debug Server. You can find it in the XuanTie community downloads or on this GitHub repo.
+
+If you are on linux/macos, use T-head/Xuantie_Debug server. You can find it in the Xuantie community downloads or on this github repo.
 
 ``` sh
-sudo ./DebugServerConsole
+sudo ./DebugServerConsole -flash-algorithm Taixin_TXW81X_FLASH_ALGORITHM.elf
 +---                                                    ---+
 |  XuanTie Debugger Server (Build: Jun  3 2026, Linux)      |
    User   Layer Version : 5.18.10 
    Target Layer version : 2.0
 |  Copyright (C) 2026 Hangzhou C-SKY MicroSystems Co., Ltd.|
 +---                                                    ---+
-New firmware of CKLINK is detected, please enter 'y' to update or 'n' to ignore:n
-
-WARNING: CKLINK Upgrading ignored, it may cause function lose or error!!!
-XuanTie: CKLink_Lite_V2, App_ver 2.36, Bit_ver null, Clock 2526.316KHz,
+XuanTie: CKLink_Lite_V2, App_ver 3.7, Bit_ver null, Clock 2526.316KHz,
        2-wire, With DDC, Cache Flush On, SN CKLink_Lite_V2-T0000000305545395841894.
 +--  Debug Arch is CKHAD.  --+
 +--  CPU 0  --+
@@ -636,49 +175,38 @@ print target
 help/h
 	Show help information for all supported commands.
 *************************************************************
-DebuggerServer$ Get connection from 127.0.0.1 for CPU 0, at 2026-11-16 20:02:54
-
-DebuggerServer$   
-  flash dump -al ../Bin/Taixin_TXW81X_FLASH_ALGORITHM.elf -b -a 0x0 -s 0x100000 -o ../Bin/earcam.bin
-ERROR: Load Flash Algorithm File: Failed to load algorithm to target.
-Can't run FlashAlgorithm to bkpt_label, restore destoryed registers and memory.
-Dump failed.
-
-DebuggerServer$ setclk 100k
-setclk 100k
+DebuggerServer$ nreset halt
+nreset halt
+DebuggerServer$ setclk 50k
+setclk 50k
 Done.
-
-DebuggerServer$ flash dump -al ../Bin/Taixin_TXW81X_FLASH_ALGORITHM.elf -b -a 0x0 -s 0x100000 -o ../Bin/earcam.bin
-  flash dump -al ../Bin/Taixin_TXW81X_FLASH_ALGORITHM.elf -b -a 0x0 -s 0x100000 -o ../Bin/earcam.bin
+DebuggerServer$ flash dump -b -a 0x0 -s 0x100 -o /tmp/warmup.bin
+flash dump -b -a 0x0 -s 0x100 -o /tmp/warmup.bin
 Dump success.
+DebuggerServer$ setclk 1200k
+setclk 1200k
+Done.
+DebuggerServer$ flash dump -b -a 0x0 -s 0x100000 -o ../Bin/earcam.bin
+flash dump -b -a 0x0 -s 0x100000 -o ../Bin/earcam.bin
+Dump success.
+DebuggerServer$ flash program -b -f ../Bin/earcam.bin -a 0x0 -v
+flash program -b -f ../Bin/earcam.bin -a 0x0 -v
+Program success.
+DebuggerServer$ 
+
 ``` 
 
+#### Common Issues While Flashing/Extraction
 
-C-sky GDB (launch immediately after the Debugserver)
+- The stock firmware on the earcam tends to lower its clock shortly after boot, likely as part of a power-saving routine. This interferes with the CK-Link interface when running at higher clock speeds like 1200kHz. The workaround is to first read a small chunk of data at a slower clock (around 50k) — this is enough to load the algorithm into SRAM and run its init routine, which raises the chip's clock speed back up. After that, you can increase the debug clock and perform the actual flash/dump operations reliably. Note that this resets each time you disconnect, so you'll need to repeat the warm-up step on reconnect.
+- If you're unsure whether you're hitting this clock issue or something else, you can verify directly: halt the target, write a known test value to the algorithm's RAM region (e.g. `set *0x20000000=0x12345678`), then read it back (`print /x *0x20000000`). At a bad clock speed the readback comes back corrupted (e.g. `0x00000000` instead of what you wrote) — confirming the link can't reliably write/read that memory at the current speed, which is what causes the dump/erase/program operation to fail with the following error  `ERROR: Load Flash Algorithm File: Failed to load algorithm to target.
+Can't run FlashAlgorithm to bkpt_label, restore destoryed registers and memory.`
 
-``` sh 
-./csky-abiv2-elf-gdb -ex "target remote 127.0.0.1:1025"
-GNU gdb (Xuantie-800 Tools V3.10.33 Minilibc abiv2) 7.12
-Copyright (C) 2016 Free Software Foundation, Inc.
-License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
-This is free software: you are free to change and redistribute it.
-There is NO WARRANTY, to the extent permitted by law.  Type "show copying"
-and "show warranty" for details.
-This GDB was configured as "--host=x86_64-linux --target=csky-elfabiv2".
-Type "show configuration" for configuration details.
-For bug reporting instructions, please see:
-<http://www.gnu.org/software/gdb/bugs/>.
-Find the GDB manual and other documentation resources online at:
-<http://www.gnu.org/software/gdb/documentation/>.
-For help, type "help".
-Type "apropos word" to search for commands related to "word".
-Remote debugging using 127.0.0.1:1025
-warning: No executable has been specified and target does not support
-determining executable automatically.  Try using the "file" command.
-0x180009e2 in ?? ()
-(cskygdb) stop
-(cskygdb)        
-``` 
+- As a rough benchmark: at 50kHz, expect around 30 minutes to read 1MB; at a stable 1200kHz this drops to roughly 1–2 minutes.
+- Sometimes keeping the device awake (e.g. holding down the power button) during the flashing/dumping operation also works, and tends to be more reliable when using the Windows GUI debugger.
+- If you're making your own CK-Link with an STM32 Blue Pill, watch out for incompatible/fake STM32F103 chips. Some boards use the lower-density C6 variant instead of C8, which doesn't have enough flash to hold the firmware. Others labeled as STM32F103C8 are actually re-branded HK32F103 controllers — these accept the firmware but fail to enumerate over USB due to register mismatches.
+- Both the GUI and command-line versions rely on flash algorithms provided by the manufacturer. For the TXW816, this is part of the SDK provided by Taixin. Alternatively, you can get access to the SDK via this repo: [`divadiow/txw81xcam`](https://github.com/divadiow/txw81xcam/tree/main).
+- If you install the Linux DebugServer via the shell script, it tends to place a CK-Link config file (often a symlink) inside `/etc/ld.so.conf.d`. This conflicts with MTP and often results in MTP devices (e.g. Android File Transfer) not being recognized by the PC. The fix is to remove the file and run `sudo ldconfig`. Verify it worked by running `mtp-detect` — this should list the connected device(s).
 
 ## Firmware Analysis / Decompiled Findings
 
@@ -835,10 +363,11 @@ The extracted binary contains all the AT commands used by the device; these can 
 
 The following findings are based on the AIR-ES binary dump. Later, I was able to extract the diff from the AIR-ES and iTiMo and contrary to my previous assumption in the hardware teardown section, the AIR-ES seems to be running a 10-month older build compared to the iTiMo.
 
-AIR-ES -> hgSDK-v2.5.1.7-31060, app-0, build time:Dec  2 2024 10:00:49
-iTiMO  -> hgSDK-v2.5.1.7-31060, app-0, build time:Oct 25 2025 15:17:36
+`AIR-ES -> hgSDK-v2.5.1.7-31060, app-0, build time:Dec  2 2024 10:00:49`
 
-iTiMO has additional syscfg JSON fields, ie; "tx_power": 25, "tx_lvl": 0 and few extra compiled modules (AT+IPERF2 (hgic_lwiperf), AT+PING, AT+ICMPMNTR, uvc_set_resolution). This does reflect in slightly larger code payload of 13.82 KB (0x62E10 vs 0x5F810).
+`iTiMO  -> hgSDK-v2.5.1.7-31060, app-0, build time:Oct 25 2025 15:17:36`
+
+iTiMo has additional syscfg JSON fields, ie; "tx_power": 25, "tx_lvl": 0 and few extra compiled modules (AT+IPERF2 (hgic_lwiperf), AT+PING, AT+ICMPMNTR, uvc_set_resolution). This does reflect in slightly larger code payload of 13.82 KB (0x62E10 vs 0x5F810).
 
 Anyway, the below analysis will still apply despite small differences.. 
 
@@ -921,14 +450,14 @@ Located at file offset `0x000000` (and mirrored at `0x080000` following an OTA u
 
 ##### Wi-Fi OTA Protocol (TCP Port `8060`)
 
-1. ***24-Byte Start Command (`0x180105a6`):***
+- **24-Byte Start Command (`0x180105a6`):**
    * `uint16_le` at `[0..1]` = `0x9999`, `uint16_le` at `[2..3]` = `0x2000` (`8192`), remaining 20 bytes `0x00`.
-2. ***201-Byte Firmware Header (`0x180105c8`):***
+- **201-Byte Firmware Header (`0x180105c8`):**
    * Unaligned `uint32_le` at `[1..4]` = `file_size` (`394256` = `0x60410`); `[9..200]` = null-terminated ASCII filename.
-3. ***Chunked Data Stream (`0x18010492`):***
-   * Repeated packets consisting of an ***8-byte header***(`uint16_le chunk_idx`, `uint16_le total_chunks`, `uint32_le chunk_len <= 1460`) followed immediately by `chunk_len` raw firmware bytes.
-4. ***24-Byte Completion Reply (`0x1801060a`):***
-   * `uint32_le` at `[8..11]` = **`0x00000000`*** on success (followed by automatic reboot in 1 s via `0x18013bd8`), or `0x0001FFFF` on error.
+- **Chunked Data Stream (`0x18010492`):**
+   * Repeated packets consisting of an **8-byte header** (`uint16_le chunk_idx`, `uint16_le total_chunks`, `uint32_le chunk_len <= 1460`) followed immediately by `chunk_len` raw firmware bytes.
+- **24-Byte Completion Reply (`0x1801060a`):**
+   * `uint32_le` at `[8..11]` = **`0x00000000`** on success (followed by automatic reboot in 1 s via `0x18013bd8`), or `0x0001FFFF` on error.
 
 ##### Control & Provisioning Commands (UDP Port `50000`)
 
@@ -1006,7 +535,6 @@ All UDP control packets target `<DEVICE_IP>:50000` (default `192.168.0.10` in AP
 3. **Update `syscfg` Parameters (`cmd 0x61`):** Sends a null-terminated JSON string (e.g., `{"factory":false,"has_ble":true,"cam_brightness":-1}` or `{"wifi_mode":2,"sta_ssid":"...","sta_key":"..."}`) along with its 8-bit XOR checksum and length in the 24-byte header, committing the updated configuration to `0x0FE000` / `0x0FF000`.
 4. **Verify Configuration (`cmd 0x60`):** Queries `CMD_GET_BOARD_INFO` to confirm the persisted JSON state.
 
-#### ***Reference implementation: [`wifi_provision.py`](./Scripts/wifi_provision.py)***
 
 
 
@@ -1035,11 +563,11 @@ When modifying firmware instructions or default fallback templates in `earcam2.b
 2. **Handshake & Streaming (`TCP 8060`):** Send the 24-byte start command (`99 99 00 20 ...`), the 201-byte firmware header (containing total byte length and filename), and sequential `<= 1460`-byte chunks prefixed with an 8-byte chunk header (`chunk_idx`, `total_chunks`, `chunk_len`).
 3. **Atomic Commit & Reboot:** Once the final chunk passes 256-byte read-back verification, the firmware increments `ota_version`, writes the `0x5A69` magic header to the alternate bank, returns status `0x00000000`, and reboots after 1 second.
 
-*(Reference implementation: [`wifi_ota.py`](./wifi_ota.py))*
+
 
 ---
 
-## 5. Hardware Recovery & Cloning Matrix
+### 5. Hardware Recovery & Cloning Matrix
 
 | Scenario                                                       | Recommended Method                                       | Notes                                                                                                                                                                                                                                                                                                   |
 | :------------------------------------------------------------- | :------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1051,13 +579,15 @@ When modifying firmware instructions or default fallback templates in `earcam2.b
 | **Unbrick a failed boot / invalid CRC flash**                  | CK-Link full 1 MB flash (`0x000000`–`0x0FFFFF`)          | Must flash untrimmed 1 MB image (or recalculate nested CRC-16s at `0x14` & `0x1E` before flashing).                                                                                                                                                                                                     |
 ---
 
-## Wifi & BLE reference implementation: [`wifi_ble_configurator.py`](./Scripts/wifi_ble_configurator.py)
+## Reference Implementation 
+
+### Configuration via Wifi & BLE: [`wifi_ble_configurator.py`](./Scripts/wifi_ble_configurator.py)
 
 - `Wifi_ble_configurator.py` can be used to generate the necessary packets for configuring device SSID, Password and Operation Mode. 
 - It can generate packets for both Wi-Fi and BLE modes. Sending commands over Wi-Fi is quite easy once you've connected to the camera's AP (or once it has connected to your AP, if it's already operating in mode 2).
 - BLE, on the other hand, is a bit harder depending on your setup. If you're on Android/iOS, you can simply use the nRF Connect app and send 20-byte packets over the 0x2B11 UUID. The PC version of nRF Connect, however, relies on an external nRF device for communication rather than the computer's built-in Bluetooth. BlueZ's GATT client (bluetoothd) also failed to write, due to a bug in the camera's firmware — it replies with an error when BlueZ sends opcode 0x03. As a workaround, I had Claude write a Qt application that bypasses BlueZ's GATT client and speaks ATT directly over an L2CAP socket. It answers the device's MTU request, ignores the stray error response, and performs service, characteristic, and descriptor discovery itself.
 
-#### Configuration over WiFi
+#### Configuration over Wifi
 For Wifi, The script generates a one-liner python code that can be directly copy-pasted into the terminal for configuration. Use argument `-h` for help/examples.
 ```sh
 python3 wifi_ble_configurator.py udp --wifi-mode 2 --sta-ssid "Test_router_2_4G" --sta-key "test@1234" --ip 192.168.0.10
@@ -1072,7 +602,7 @@ XOR Checksum  : 0x48 (72)
    python3 -c 'import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.sendto(bytes.fromhex("99995810d40400000200000000000000e2b817c965216372"), ("192.168.0.10", 50000))'
 
 ```
-##### Configuration over BLE
+#### Configuration over BLE
 
 Configuration via BLE makes sense when the user does not want to disconnect from their router and connect to the camera's AP. Sending configuration over BLE will change the default AP mode to STA mode, letting the camera connect to your router's access point.
 
@@ -1096,46 +626,89 @@ Packet #2 (16 bytes) -> Paste in nRF Connect (0x2B11):
 ![BLE_ATT_GUI](./Pics/Bluetooth_ATT_GUI_Screenshot.png)
 [`BLE_ATT_GUI.py`](./BLE_ATT_GUI/ble_client2.py)
 
+### wifi OTA Update: [`wifi_ota.py`](./Scripts/./wifi_ota.py)
 
-
-## Repository Structure
+```sh
+python wifi_ota.py ../Firmware_dump/airlook_patched_ota.bin 
+[*] Input dump size   : 394256 bytes (385.0 KB)
+[*] Header Magic      : 0x5A69 (expect 0x5A69)
+[*] Header + Code Len : 0xC00 (3072 B) + 0x5F810 (391184 B) = 0x60410 (394256 B)
+[*] Flags             : byte[0x20]=1 (expect 1), byte[0x6A]=2 (expect 2), encrypted=False, ver=33808
+[*] Header CRC16      : 0xBD77 (expected 0xBD77)
+[*] Code Payload CRC16: 0xDAF8 (expected 0xDAF8)
+[+] Image verified! Sliced exact 394256 bytes (0x000000..0x060410) for OTA.
+[*] Connecting to 192.168.0.10:8060 (TCP)...
+[1/3] Sending 24-byte OTA Start Command (99 99 00 20 ...)...
+[2/3] Sending 201-byte Firmware Header (size=394256, name='airlook_patched_ota.bin')...
+[3/3] Streaming 394256 bytes in 271 chunks (1460B max)...
+    -> Chunk 271/271 (394256/394256 B, 100.0%)
+[*] All chunks sent in 5.9s. Waiting for 24-byte completion status...
+[+] Camera reply: 999900200000000000000000000000000000000000000000 (status=0x00000000)
+[+] Camera reply: 999900200000000000000000000000000000000000000000 (status=0x00000000)
+[+] SUCCESS! Camera reported 'OTA: Upgrade ok ###' (status=0x00000000) and is rebooting in 1s!
 
 ```
-project-root/
-├── README.md
-├── hardware/
-│   ├── photos/
-│   ├── pinouts/
-│   └── schematics/
-├── logs/
-│   ├── uart/
-│   └── network/
-├── firmware/
-│   ├── dumps/
-│   ├── extracted/
-│   └── backups/
-├── analysis/
-│   ├── ghidra_projects/
-│   └── notes/
-└── references/
-    └── datasheets/
-```
+## Security & Practical Risk Assessment
 
+While reverse-engineering the TXW816 firmware reveals several unauthenticated network interfaces, the **practical real-world risk is low** when the device is used as intended—a short-duration, battery-powered local otoscope operating in its default Access Point (AP) mode.
+
+### Key Observations (Default AP Operation)
+
+* **Open Local Wi-Fi & Stream (`UDP 8032` / `50000`):** In default AP mode (`wifi_mode: 0`), the hotspot (`AIR-ES-xxxxxx` / `iTiMO-xxxxxx`) is unencrypted and streams cleartext MJPEG frames over UDP port `8032`. For an ear-inspection camera, passive sniffing carries negligible privacy impact.
+* **Unauthenticated OTA & Config (`TCP 8060` / `UDP 50000`):** Both the firmware update socket (`TCP 8060`) and board configuration commands (`UDP 50000`) lack authentication, relying only on CRC-16 and 8-bit XOR checksums. While convenient for development and custom modding, a nearby attacker could theoretically alter settings or flash modified firmware during the brief window the AP is active.
+* **Persistent BLE Provisioning (`0x2B11`):** BLE advertising remains active even if the user switches the camera into Station (STA) mode (`wifi_mode: 2`). In STA mode, an adjacent attacker could use unauthenticated BLE writes (`0x2B11`) or UDP `cmd 0x60` (`CMD_GET_BOARD_INFO`) on the local LAN to extract stored router credentials (`sta_ssid` / `sta_key`) or hijack the Wi-Fi connection.
+
+### Optional Hardening (If Using STA Mode)
+
+For standard AP usage, no changes are necessary. If connecting the camera to a home router via STA mode (`wifi_mode: 2`), disable BLE (`{"has_ble":false}` via `cmd 0x61`) after provisioning and place the device on an isolated guest/IoT Wi-Fi network so local LAN clients cannot query `cmd 0x60` for router credentials.
+
+## Android App Usage
+The Android app is a simple Kotlin implementation based on all the findings above. It doesn't require any sensitive permissions and is quite flexible for reconfiguration.
+
+### Features
+- No location or network permission required.
+- Editable IP address, ports, and packet headers for cross-compatibility.
+- Accelerometer and LED control.
+- Includes telemetry info.
+- Supports both rectangular (full-screen) and circular (cropped) views.
+- Allows recording and image capture at native resolution (640 x 480).
+
+### Usage
+- To use the app, the minimum requirement is knowing the camera's IP address. By default, in AP mode, these cameras will have either 192.168.0.10 or 192.168.1.10. To be certain, you can use an Android app like Network Analyzer to find the camera's IP — it's normally listed as an `lwip` device.
+- Click the Cfg button to open the settings, change the default IP in the Camera IP Address field, then scroll down and press Save.
+- The app should start streaming along with telemetry stats. If not, it means other settings need tweaking. You can identify the UDP ports using tools like PCAPdroid.
+- If you're comfortable with hardware hacking, you can flash the provided binaries, and the default app settings will work. (This assumes the hardware is identical — make sure to check the UART logs to identify the camera's I2C address, and always back up the device firmware before flashing.)
+
+<p float = "left">
+  <a href="https://youtu.be/y-1sKfKt5oQ">  <img src="./Pics/App_demo_screenshot.png" width = "49%" style="margin-right: 20px;" /></a>
+  <a href="https://youtu.be/TexEsqElvrM"> <img src="./Pics/App_capture_demo.png" width="40%" /></a> 
+  <i>&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp App usage and Native capture demo clips</i>.
+</p>
+
+## TODO: Make camera work with OpenTXW81x 
+Currently the device can run the opentxw81x firmware but needs to look into the camera support
 
 ## References
 
-- Datasheets, forum threads, prior research, vendor documentation
-- [Link 1]
-- [Link 2]
-- https://github.com/Taixin-Semiconductor/XuanTie-CSKY-Toolchains
-https://github.com/openshwprojects/FlashTools/tree/main/C-SKY
-https://www.xrvm.cn/community/download?versionId=4587994279539970048
-https://www.xrvm.cn/community/download?id=4453644425750450176 (Debug-server) https://github.com/Taixin-Semiconductor/XuanTie-DebugServer
-https://www.xrvm.cn/community/download?id=4478329920585535488 (CDK)
-https://github.com/Taixin-Semiconductor/XuanTie-CSKY-Toolchains/releases/tag/untagged-714ed6e395fc96712ea8 (gcc toolchain)
-https://www.elektroda.com/news/news4123724.html (csky program on windows)
+- Elektroda forum posts
+  - https://www.elektroda.com/rtvforum/viewtopic.php?p=21600275#21600275 (Taixen TXW816-810 based Otoscopes: UART Logs, PCB Pinout, Firmware dump)
+  - https://www.elektroda.com/rtvforum/topic4033757.html#20946310 (using mini 1080p wifi camera without the app)
+  - https://www.elektroda.com/news/news4123724.html (guide on windows Debugserver for csky devices)
+  - https://www.elektroda.com/rtvforum/topic4120455.html (stm32 blue-pill ck-link guide)
+
+- Git repos
+  - https://github.com/divadiow/txw81xcam/tree/main (contains taixin 81x sdk along with algorithm files)
+  - https://github.com/Taixin-Semiconductor/XuanTie-CSKY-Toolchains (csky toolchain contains debug server and tools for analysing csky elf files)
+  - https://github.com/openshwprojects/FlashTools/tree/main/C-SKY (contains flash tools)
+  - https://github.com/Taixin-Semiconductor/XuanTie-DebugServer (Xuantie-Debug server)
+  - https://github.com/openshwprojects/OpenBK7231T_App (OpenTXW81x)
+
+- Xuantie community downloads (needs login)
+  - https://www.xrvm.cn/community/download?id=4453644425750450176 (Debug-server)
+  - https://www.xrvm.cn/community/download?id=4478329920585535488 (CDK)
+
 
 ## Disclaimer
 
-This project is for educational/research purposes on hardware I legally own. Any vulnerabilities found are documented for defensive/informational purposes and, where applicable, reported through responsible disclosure. This repository does not endorse unauthorized access to devices you do not own or lack permission to test.
+This project is for educational/research purposes on hardware I legally own. Any vulnerabilities found are documented for defensive/informational purposes. This repository does not endorse unauthorized access to devices you do not own or lack permission to test.
 

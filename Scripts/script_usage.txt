@@ -1,0 +1,6 @@
+wifi_provision.py fixes no video stream issue by computing the right license from the mac and also resets the factory mode state after flashing via ck-link.
+wifi_ota.py can be used to flash the firmware via wifi. The existing firmware divides the 1MB flash into two 512KB blocks and the uploaded ota firmware is writen to the secondary block thus avoid bricking when incomplete. It also means the ota firmware should be smaller than 512KB.
+gyro_plotter.py plots the accelerometer data 
+ble_configurator.py generates commands for configuring SSID, Password, Mode etc for both ble and wifi
+telemetry.py prints all the telemetry data.
+
