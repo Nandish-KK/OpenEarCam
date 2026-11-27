@@ -137,9 +137,7 @@ I initially had an STM32F103C6 board, which turned out to be incompatible, and h
 
 ### Command-line Method (Linux/macOS)
 
-If you're on Linux/macOS, use the T-Head/XuanTie Debug Server. You can find it in the XuanTie community downloads or on this GitHub repo.
-
-If you are on linux/macos, use T-head/Xuantie_Debug server. You can find it in the Xuantie community downloads or on this github repo.
+If you're on Linux/macOS, use the T-Head/XuanTie Debug Server. You can find it in the XuanTie community downloads or on this GitHub [repo](https://github.com/Taixin-Semiconductor/XuanTie-DebugServer).
 
 ``` sh
 sudo ./DebugServerConsole -flash-algorithm Taixin_TXW81X_FLASH_ALGORITHM.elf
